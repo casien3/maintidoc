@@ -96,3 +96,22 @@ NOTE_TECHNIQUE.md
 ## Étudiant
 
 Mohamed Alami Hassani
+
+
+## Démonstration
+
+### Exécuter les tests d’extraction
+
+Depuis la racine du projet, après installation des dépendances, lancer la commande suivante.
+
+    uv run pytest -v tests/test_extraction.py
+
+Les **4 tests** ont réussi. Le test d’extraction ouvre le [PDF d’exemple](./data/samples/attention_is_all_you_need.pdf). L’extraction vérifiée a produit **24 passages, 3 tableaux et 3 figures**.
+
+### Présenter le parcours dans Streamlit
+
+Avec PostgreSQL et Ollama démarrés, lancer l’interface.
+
+    uv run streamlit run app.py
+
+Charger le PDF d’exemple, l’indexer, puis poser la question « Combien de têtes d’attention le Transformer utilise-t-il ? ». Ouvrir le panneau **Sources** et vérifier le passage cité. La réponse attendue d’après le PDF est **8**.
