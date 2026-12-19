@@ -119,6 +119,8 @@ Charger le PDF d’exemple, l’indexer, puis poser la question « Combien de t�
 
 Dans **Conversation et indexation**, le bouton **+** de la barre de message permet de joindre une image JPEG ou PNG (10 Mo maximum) et de poser une question dans le même message.
 
+![Photo envoyée dans la conversation, réponse sur les contrôles visuels et source PDF ouverte à la page citée](docs/demo/photo-conversation-source.png)
+
 Indexer la [fiche de démonstration sur les pompes centrifuges](docs/demo/fiche-pompes-demonstration.pdf), puis charger la [photographie des pompes](docs/demo/pompes-centrifuges.jpg) dans **Texte et photographie**. La fiche décrit des contrôles génériques et sert de source au scénario.
 
 La démonstration utilise la variante locale `qwen2.5vl:3b` dans Ollama. Pour reproduire cette configuration, télécharger le modèle avec `ollama pull qwen2.5vl:3b`, puis régler `VLM_MODEL` et `LLM_MODEL` sur `qwen2.5vl:3b` dans `.env` avant de lancer Streamlit.
