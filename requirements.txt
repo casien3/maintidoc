@@ -22,7 +22,7 @@ mcp>=1.20,<2
 pydantic>=2.7,<3
 
 # Interface
-streamlit>=1.40
+streamlit>=1.45
 
 # Divers
 python-dotenv>=1.0

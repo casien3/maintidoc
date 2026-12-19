@@ -6,7 +6,9 @@ Lancer :  streamlit run app.py
 from __future__ import annotations
 
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
+from ollama import ResponseError
 import streamlit as st
 
 from maintidoc import db
@@ -33,7 +35,8 @@ def render_sources(hits: list[dict]) -> None:
     with st.expander(f"Sources ({len(hits)})", expanded=False):
         for i, h in enumerate(hits, start=1):
             label = {"text": "Texte", "table": "Tableau", "image": "Image"}[h["kind"]]
-            st.markdown(f"**[S{i}]** {h['filename']} — page {h['page']} — {label}")
+            citation = h.get("citation_id", f"S{i}")
+            st.markdown(f"**[{citation}]** {h['filename']} — page {h['page']} — {label}")
             if h["kind"] == "image" and h.get("image_path") and Path(h["image_path"]).exists():
                 st.image(h["image_path"], width=420)
             if h["kind"] == "table":
@@ -120,46 +123,105 @@ def main() -> None:
     st.session_state.setdefault("messages", [])
     for m in st.session_state["messages"]:
         with st.chat_message(m["role"]):
-            st.markdown(m["content"])
+            if m["content"]:
+                st.markdown(m["content"])
+            if m.get("image"):
+                st.image(m["image"], width=380)
             if m.get("steps"):
                 st.caption("Outils appelés : " + " → ".join(m["steps"]))
+            if m.get("note"):
+                st.caption(m["note"])
             render_sources(m.get("sources", []))
 
-    question = st.chat_input("Posez votre question sur le document…")
-    if not question:
+    prompt = st.chat_input(
+        "Posez une question ou joignez une image…",
+        accept_file=True,
+        file_type=["png", "jpg", "jpeg"],
+    )
+    if prompt is None:
         return
-    if not docs:
+    photo = prompt.files[0] if prompt.files else None
+    question = prompt.text.strip()
+    if not (question or photo is not None):
+        return
+    if not docs and photo is None:
         st.warning("Indexez d'abord un PDF dans la barre latérale.")
         return
+    image = None
+    if photo is not None:
+        from PIL import Image
 
-    history = [{"role": m["role"], "content": m["content"]} for m in st.session_state["messages"]]
-    st.session_state["messages"].append({"role": "user", "content": question})
+        if photo.size > 10 * 1024 * 1024:
+            st.warning("Joignez une image de 10 Mo maximum.")
+            return
+        try:
+            with Image.open(photo) as opened:
+                if opened.format not in ("JPEG", "PNG"):
+                    raise ValueError("format d’image non pris en charge")
+                suffix = ".jpg" if opened.format == "JPEG" else ".png"
+                opened.verify()
+        except (OSError, ValueError, Image.DecompressionBombError):
+            st.warning("Joignez une image JPEG ou PNG valide.")
+            return
+        image = photo.getvalue()
+
+    history = [
+        {"role": m["role"], "content": m["content"]}
+        for m in st.session_state["messages"] if m["content"]
+    ]
+    st.session_state["messages"].append({"role": "user", "content": question, "image": image})
     with st.chat_message("user"):
-        st.markdown(question)
+        if question:
+            st.markdown(question)
+        if image is not None:
+            st.image(image, width=380)
 
     with st.chat_message("assistant"):
+        steps, hits = [], []
+        note = ""
         with st.spinner("Recherche et génération en cours…"):
             try:
-                if mode == "Agent LangChain":
-                    from maintidoc.agent import run_agent
+                if image is not None:
+                    from maintidoc.multimodal import answer as answer_photo
 
-                    res = run_agent(question, doc_id=doc_id, history=history)
-                    steps = res.steps
+                    with TemporaryDirectory() as directory:
+                        path = Path(directory) / f"photo{suffix}"
+                        path.write_bytes(image)
+                        res = answer_photo(question or "Quel équipement voyez-vous ?", doc_id, path)
+                    text = res.clarification or res.answer
+                    hits = [
+                        {"citation_id": c.id, "filename": c.filename, "page": c.page,
+                         "kind": c.kind, "content": c.excerpt}
+                        for c in res.citations
+                    ]
                 else:
                     from maintidoc.rag_pipeline import answer
 
-                    res = answer(question, doc_id=doc_id, history=history)
-                    steps = []
-                text, hits = res.text, [h.to_dict() for h in res.hits]
+                    if mode == "Agent LangChain":
+                        from maintidoc.agent import run_agent
+
+                        try:
+                            res = run_agent(question, doc_id=doc_id, history=history)
+                            steps = res.steps
+                        except ResponseError as exc:
+                            if exc.status_code != 400 or "does not support tools" not in str(exc):
+                                raise
+                            res = answer(question, doc_id=doc_id, history=history)
+                            note = "Recherche documentaire utilisée. Ce modèle ne prend pas en charge les outils."
+                    else:
+                        res = answer(question, doc_id=doc_id, history=history)
+                    text, hits = res.text, [h.to_dict() for h in res.hits]
             except Exception as exc:
                 text, hits, steps = f"Erreur : {exc}\n\nOllama est-il lancé et les modèles téléchargés ?", [], []
         st.markdown(text)
         if steps:
             st.caption("Outils appelés : " + " → ".join(steps))
+        if note:
+            st.caption(note)
         render_sources(hits)
 
     st.session_state["messages"].append(
-        {"role": "assistant", "content": text, "sources": hits, "steps": steps}
+        {"role": "assistant", "content": text, "sources": hits, "steps": steps, "note": note}
     )
 
 
