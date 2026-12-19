@@ -6,6 +6,7 @@ from uuid import uuid4
 import streamlit as st
 
 from . import db
+from .config import settings
 
 
 def multimodal_view():
@@ -13,8 +14,15 @@ def multimodal_view():
 
     st.header("Questions documentaires avec photographie")
     photo = st.file_uploader("Photographie de l’équipement", type=["png", "jpg", "jpeg"])
-    question = st.text_input("Question sur les documents indexés")
-    if st.button("Rechercher", disabled=not (photo or question.strip())):
+    if photo is not None:
+        st.image(photo.getvalue(), caption="Photographie soumise à l’analyse", width=380)
+        st.caption(f"Modèle d’analyse d’image via Ollama · {settings.vlm_model}")
+    with st.form("multimodal_request"):
+        question = st.text_input("Question sur les documents indexés")
+        search = st.form_submit_button("Rechercher")
+    if search and not (photo or question.strip()):
+        st.warning("Saisissez une question ou ajoutez une photographie.")
+    if search and (photo or question.strip()):
         try:
             db.init_db()
             with tempfile.TemporaryDirectory() as directory:

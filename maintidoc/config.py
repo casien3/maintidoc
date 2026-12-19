@@ -25,6 +25,7 @@ class Settings:
 
     # --- Ollama (LLM de génération + VLM pour décrire les images)
     ollama_host: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+    ollama_timeout: float = float(os.getenv("OLLAMA_TIMEOUT_SECONDS", "300"))
     llm_model: str = os.getenv("LLM_MODEL", "qwen2.5:7b")
     vlm_model: str = os.getenv("VLM_MODEL", "qwen2.5vl:7b")
 

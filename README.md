@@ -114,3 +114,21 @@ Avec PostgreSQL et Ollama démarrés, lancer l’interface.
     uv run streamlit run app.py
 
 Charger le PDF d’exemple, l’indexer, puis poser la question « Combien de têtes d’attention le Transformer utilise-t-il ? ». Ouvrir le panneau **Sources** et vérifier le passage cité. La réponse attendue d’après le PDF est **8**.
+
+### Démonstration sur une photographie réelle
+
+Indexer la [fiche de démonstration sur les pompes centrifuges](docs/demo/fiche-pompes-demonstration.pdf), puis charger la [photographie des pompes](docs/demo/pompes-centrifuges.jpg) dans **Texte et photographie**. La fiche décrit des contrôles génériques et sert de source au scénario.
+
+La démonstration utilise la variante locale `qwen2.5vl:3b` dans Ollama. Pour reproduire cette configuration, télécharger le modèle avec `ollama pull qwen2.5vl:3b`, puis régler `VLM_MODEL` et `LLM_MODEL` sur `qwen2.5vl:3b` dans `.env` avant de lancer Streamlit.
+
+**Photographie chargée et question sur le modèle constructeur.**
+
+![Photo des pompes centrifuges chargée dans MaintiDoc avec la question sur le modèle constructeur](docs/demo/photo-entree.png)
+
+**Demande de clarification produite par le parcours Ollama.**
+
+![MaintiDoc demande la référence figurant sur la plaque signalétique](docs/demo/photo-clarification.png)
+
+L’essai valide le cas où la référence constructeur reste ambiguë. Sur cette même photo, la question générale sur les contrôles a elle aussi déclenché la clarification malgré la récupération de la fiche. La réponse sourcée sur ce cas reste à valider.
+
+Photographie de Saud, redimensionnée. [Source sur Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Centrifugal_Pump.jpg) · [Licence CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Les reproductions de la photographie dans les captures conservent cette licence.
