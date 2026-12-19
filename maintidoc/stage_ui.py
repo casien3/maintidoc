@@ -73,7 +73,7 @@ def maintenance_view():
     rejected = reject_col.button("Refuser")
     if approved or rejected:
         try:
-            token = approve(draft, actor) if approved else None
+            token = approve(draft, actor) if approved else False
             result = graph.invoke(Command(resume=token), config)
             st.session_state.pop("maintenance_run", None)
             if approved:

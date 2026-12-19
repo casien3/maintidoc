@@ -43,7 +43,7 @@ def test_mcp_human_gate_and_idempotence(tmp_path, monkeypatch):
 
     rejected = {"configurable": {"thread_id": "review-2"}}
     graph.invoke({"equipment_id": "P-101", "issue": "Autre incident"}, rejected)
-    graph.invoke(Command(resume=None), rejected)
+    assert "__interrupt__" not in graph.invoke(Command(resume=False), rejected)
     assert len(open_tickets("P-101")) == 1
 
 
@@ -56,3 +56,31 @@ def test_ambiguous_photo_requests_clarification(monkeypatch, tmp_path):
     result = multimodal.answer("Quel modèle ?", photo=tmp_path / "image.jpg")
     assert result.clarification == "Photo plus nette ?"
     assert not result.citations
+
+
+@pytest.mark.parametrize("source_id", [1, 9])
+def test_photo_response_validates_citations(monkeypatch, tmp_path, source_id):
+    from contextlib import nullcontext
+    from maintidoc import multimodal
+
+    outputs = iter([
+        multimodal.Observation(description="Pompe P-101", equipment_visible=True),
+        multimodal.GeneratedAnswer(answer="Vérifier le joint.", citation_ids=[source_id],
+                                   uncertainty="moyenne"),
+    ])
+    monkeypatch.setattr(multimodal, "_chat", lambda *args, **kwargs: next(outputs))
+    monkeypatch.setattr(multimodal.models, "clip_embed_images", lambda paths: [[1.0]])
+    monkeypatch.setattr(multimodal.db, "connect", lambda: nullcontext(None))
+    monkeypatch.setattr(multimodal.db, "search_images", lambda *args, **kwargs: [])
+    monkeypatch.setattr(multimodal.retrieval, "search_images", lambda *args, **kwargs: [])
+    monkeypatch.setattr(multimodal.retrieval, "search_passages", lambda *args, **kwargs: [
+        multimodal.retrieval.Hit("text", 4, "Pompe P-101 : vérifier le joint.", 0.9,
+                                 "manuel", chunk_id=1, metadata={"filename": "manuel.pdf"})
+    ])
+    result = multimodal.answer("Quel contrôle ?", photo=tmp_path / "image.jpg")
+    if source_id == 1:
+        assert result.citations[0].page == 4
+        assert result.answer == "Vérifier le joint."
+    else:
+        assert result.clarification
+        assert not result.citations

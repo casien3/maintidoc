@@ -23,6 +23,11 @@ class Draft(BaseModel):
     description: str = Field(min_length=1, max_length=2000)
 
 
+class Ticket(Draft):
+    id: int
+    status: str
+
+
 def authorized(equipment_id: str, allowed: set[str]) -> None:
     if equipment_id not in allowed or equipment_id not in EQUIPMENT:
         raise PermissionError("Accès à cet équipement refusé")

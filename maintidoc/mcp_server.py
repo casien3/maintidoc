@@ -3,7 +3,7 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
-from .maintenance import Draft, EQUIPMENT, authorized, create, open_tickets
+from .maintenance import Draft, EQUIPMENT, Ticket, authorized, create, open_tickets
 
 server = FastMCP("MaintiDoc Maintenance")
 ACTOR = os.environ["MAINTIDOC_ACTOR"]
@@ -23,10 +23,12 @@ def get_open_tickets(equipment_id: str) -> list[dict]:
 
 
 @server.tool()
-def create_ticket(equipment_id: str, title: str, description: str, approval_token: str) -> dict:
+def create_ticket(equipment_id: str, title: str, description: str, approval_token: str) -> Ticket:
     authorized(equipment_id, ALLOWED)
-    return create(Draft(equipment_id=equipment_id, title=title, description=description),
-                  ACTOR, approval_token)
+    return Ticket.model_validate(create(
+        Draft(equipment_id=equipment_id, title=title, description=description),
+        ACTOR, approval_token,
+    ))
 
 
 if __name__ == "__main__":
