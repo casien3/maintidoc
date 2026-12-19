@@ -43,6 +43,15 @@ def render_sources(hits: list[dict]) -> None:
 
 
 def main() -> None:
+    view = st.sidebar.radio("Espace", ["Conversation et indexation", "Texte et photographie", "Tickets MCP"])
+    if view != "Conversation et indexation":
+        from maintidoc.stage_ui import maintenance_view, multimodal_view
+
+        if view == "Texte et photographie":
+            multimodal_view()
+        else:
+            maintenance_view()
+        return
     try:
         _init()
     except Exception as exc:

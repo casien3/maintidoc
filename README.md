@@ -85,13 +85,12 @@ cli.py           init-db / ingest / ask / docs
 NOTE_TECHNIQUE.md
 ```
 
-## Préparer les étapes suivantes
+## Étapes 2 et 3
 
-- `metadata JSONB` sur `documents` et `chunks` : prêt pour versions et droits d'accès
-  (Étape 1 de la feuille de route).
-- `db.py` concentre tout l'accès à la base : migrer vers Qdrant se limite à ce module.
-- `agent.py` : les outils sont des fonctions isolées ; l'Étape 3 (LangGraph, MCP)
-  ajoutera `get_equipment_history` / `create_ticket` au même titre.
+- **Texte et photographie** associe Qwen2.5-VL, CLIP multilingue et reranking à la recherche de sources.
+- **Tickets MCP** consulte l’historique de maintenance et prépare un ticket soumis à validation humaine.
+
+Les procédures de démonstration, le workflow et les résultats du reranker sont dans [le guide des étapes 2 et 3](docs/etapes-2-3.md).
 
 ## Étudiant
 

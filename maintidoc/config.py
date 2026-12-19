@@ -34,6 +34,7 @@ class Settings:
 
     # --- CLIP (texte <-> image) : clip-ViT-B-32 -> 512 dims
     clip_model: str = os.getenv("CLIP_MODEL", "clip-ViT-B-32")
+    clip_text_model: str = os.getenv("CLIP_TEXT_MODEL", "sentence-transformers/clip-ViT-B-32-multilingual-v1")
     clip_dim: int = int(os.getenv("CLIP_DIM", "512"))
 
     # --- Découpage en passages (unité : mots, voir ingestion.parse_text)
