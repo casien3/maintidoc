@@ -136,3 +136,13 @@ MaintiDoc affiche l’extrait qui décrit les contrôles et cite la page 1 de la
 ![Réponse aux contrôles visuels avec citation de la page 1 de la fiche de démonstration](docs/demo/photo-reponse-sourcee.png)
 
 Photographie de Saud, redimensionnée. [Source sur Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Centrifugal_Pump.jpg) · [Licence CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Les reproductions de la photographie dans les captures conservent cette licence.
+
+### Étape 3 · Démonstration du ticket MCP
+
+Dans **Tickets MCP**, sélectionner la pompe **P-101**, décrire une vibration au démarrage et cliquer sur **Consulter et préparer un brouillon**. L’interface affiche le brouillon et permet de consulter l’historique de l’équipement et les tickets ouverts.
+
+![Brouillon du ticket P-101 en attente d’approbation dans Streamlit](docs/demo/mcp-approbation.png)
+
+Cliquer sur **Approuver et créer le ticket**. Pendant l’essai sur le service de maintenance simulé, la base contenait zéro ticket avant l’approbation et exactement un après. Streamlit a confirmé la création du ticket nº 1.
+
+![Confirmation de la création du ticket nº 1 après approbation dans Streamlit](docs/demo/mcp-ticket-cree.png)
