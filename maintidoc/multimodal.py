@@ -1,4 +1,5 @@
 """Structured text and photo workflow with document citations."""
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -8,6 +9,15 @@ from pydantic import BaseModel, Field
 from . import db, models, retrieval
 from .config import settings
 from .reranker import features, score
+
+GENERAL_QUESTION = re.compile(
+    r"\b(?:génériques?|en général|de manière générale|pour ce type d['’]équipement)\b",
+    re.IGNORECASE,
+)
+SPECIFIC_REFERENCE = re.compile(
+    r"\b(?:modèle|référence|numéro|constructeur|exacte?s?|plaque)\b", re.IGNORECASE
+)
+MIN_GENERAL_PASSAGE_SIMILARITY = 0.55
 
 
 class Observation(BaseModel):
@@ -100,6 +110,22 @@ def answer(question: str, doc_id: str | None = None, photo: Path | None = None) 
     if generated.clarification or not generated.answer.strip() or not ids or any(
         key not in sources for key in ids
     ) or (photo is not None and generated.uncertainty == "élevée"):
+        if photo is not None and GENERAL_QUESTION.search(question) and not SPECIFIC_REFERENCE.search(question):
+            # Vector retrieval can support an extractive answer without identifying the unit.
+            passages = {
+                (hit.metadata.get("filename") or hit.doc_id, hit.page, hit.content[:1500])
+                for hit in text_hits if hit.score >= MIN_GENERAL_PASSAGE_SIMILARITY
+            }
+            for source in sources.values():
+                if source.kind in ("text", "table") and (
+                    source.filename, source.page, source.excerpt
+                ) in passages:
+                    return Response(
+                        answer=f"Contrôles et indications de la documentation [{source.id}] :\n\n"
+                               + "\n".join(f"> {line}" for line in source.excerpt.splitlines()),
+                        uncertainty="moyenne",
+                        citations=[source],
+                    )
         return Response(clarification=generated.clarification or
                         "Pouvez-vous confirmer le modèle figurant sur la plaque signalétique ?")
     return Response(answer=generated.answer, uncertainty=generated.uncertainty,

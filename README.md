@@ -129,6 +129,10 @@ La démonstration utilise la variante locale `qwen2.5vl:3b` dans Ollama. Pour re
 
 ![MaintiDoc demande la référence figurant sur la plaque signalétique](docs/demo/photo-clarification.png)
 
-L’essai valide le cas où la référence constructeur reste ambiguë. Sur cette même photo, la question générale sur les contrôles a elle aussi déclenché la clarification malgré la récupération de la fiche. La réponse sourcée sur ce cas reste à valider.
+**Réponse sourcée à la question générale sur les contrôles visuels, avec la même photo.**
+
+MaintiDoc affiche l’extrait qui décrit les contrôles et cite la page 1 de la fiche. La demande de plaque signalétique correspond au scénario d’identification du modèle exact illustré au-dessus.
+
+![Réponse aux contrôles visuels avec citation de la page 1 de la fiche de démonstration](docs/demo/photo-reponse-sourcee.png)
 
 Photographie de Saud, redimensionnée. [Source sur Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Centrifugal_Pump.jpg) · [Licence CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Les reproductions de la photographie dans les captures conservent cette licence.

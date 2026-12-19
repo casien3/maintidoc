@@ -58,8 +58,15 @@ def test_ambiguous_photo_requests_clarification(monkeypatch, tmp_path):
     assert not result.citations
 
 
-@pytest.mark.parametrize("source_id", [1, 9])
-def test_photo_response_validates_citations(monkeypatch, tmp_path, source_id):
+@pytest.mark.parametrize(("question", "source_id", "similarity", "extractive"), [
+    ("Quel contrôle ?", 1, 0.9, False),
+    ("Quel contrôle ?", 9, 0.9, False),
+    ("Quels contrôles génériques ?", 9, 0.9, True),
+    ("Quels contrôles génériques ?", 9, 0.2, False),
+    ("Quels contrôles génériques pour le modèle exact ?", 9, 0.9, False),
+])
+def test_photo_response_validates_citations(monkeypatch, tmp_path, question, source_id,
+                                            similarity, extractive):
     from contextlib import nullcontext
     from maintidoc import multimodal
 
@@ -74,13 +81,17 @@ def test_photo_response_validates_citations(monkeypatch, tmp_path, source_id):
     monkeypatch.setattr(multimodal.db, "search_images", lambda *args, **kwargs: [])
     monkeypatch.setattr(multimodal.retrieval, "search_images", lambda *args, **kwargs: [])
     monkeypatch.setattr(multimodal.retrieval, "search_passages", lambda *args, **kwargs: [
-        multimodal.retrieval.Hit("text", 4, "Pompe P-101 : vérifier le joint.", 0.9,
+        multimodal.retrieval.Hit("text", 4, "Pompe P-101 : vérifier le joint.", similarity,
                                  "manuel", chunk_id=1, metadata={"filename": "manuel.pdf"})
     ])
-    result = multimodal.answer("Quel contrôle ?", photo=tmp_path / "image.jpg")
+    result = multimodal.answer(question, photo=tmp_path / "image.jpg")
     if source_id == 1:
         assert result.citations[0].page == 4
         assert result.answer == "Vérifier le joint."
+    elif extractive:
+        assert result.citations[0].page == 4
+        assert "Pompe P-101 : vérifier le joint." in result.answer
+        assert not result.clarification
     else:
         assert result.clarification
         assert not result.citations
